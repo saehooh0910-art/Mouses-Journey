@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Main Character</title>
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1454be"><meta name="mobile-web-app-capable" content="yes"><link rel="icon" href="icon-192.png">
+<meta name="claude:search" content="A hand-drawn 2D role playing game for phones, drawn in blue crayon on paper. A mouse travels up a winding road, avoids trees and rocks, collects crumbs, levels up, dives into dark mouse hole tunnels with roots and falling rocks, runs an errand for a talking rock and reaches the cheese. Five chapters, touch or keyboard controls. Also: mouse game, sketchbook adventure, top-down RPG.">
+<style>
+@font-face{font-family:Gaegu;font-weight:700;font-display:swap;src:url(art/gaegu.woff2) format("woff2")}
+:root{color-scheme:light;--paper:#ded1bb;--sheet:#e8ddc9;--ink:#1454be;--deep:#0f3f94;--wob:255px 18px 225px 16px/16px 225px 18px 255px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
+body{background:var(--paper) url(art/paper.png);color:var(--deep);font:700 20px/1.25 Gaegu,"Comic Sans MS","Marker Felt",cursive;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px dashed var(--ink);outline-offset:4px}
+.go{min-height:58px;padding:8px 26px;font-size:27px;color:#fff8e8;background:url(art/crayon.png) var(--ink);border-radius:var(--wob);text-shadow:0 0 5px var(--deep),0 0 5px var(--deep)}
+.go:active,.pick:active{transform:translateY(2px) rotate(-.6deg)}
+.line{min-height:48px;padding:4px 18px;font-size:22px;text-decoration:underline;text-decoration-style:wavy;text-decoration-thickness:2px;text-underline-offset:6px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<canvas id="cv" aria-label="Game: a crayon mouse on a winding road"></canvas>
+
+<style>
+#title{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;pointer-events:none;padding:calc(env(safe-area-inset-top) + 5vh) 20px calc(env(safe-area-inset-bottom) + 3.5vh)}
+#title h1{margin:0;width:min(74vw,46vh,420px)}#title h1 img{width:100%;display:block}
+#title div{display:flex;flex-direction:column;align-items:center;gap:6px}#title button{pointer-events:auto}
+</style>
+<section id="title"><h1><img src="art/t_main.png" alt="Main character"></h1>
+<div><button class="go" id="play">Find the cheese</button><button class="line" id="fresh" hidden>Start a new journey</button></div></section>
+
+<style>
+#hud{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;background:var(--sheet) url(art/paper.png);background-blend-mode:soft-light;border-bottom:4px solid var(--ink);border-radius:0 0 48% 52%/0 0 9px 13px;pointer-events:none;display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center}
+#hearts{display:flex;flex-wrap:wrap}#hearts i{width:32px;height:32px;background:url(art/heart.png) 0 0/300% 100%}#hearts i.no{background-image:url(art/heart0.png)}
+#stat{display:flex;align-items:center;gap:8px}#stat button{pointer-events:auto;width:44px;height:44px;display:grid;place-items:center}
+#stat svg{width:30px;height:30px;fill:none;stroke:var(--ink);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+#xp{width:74px;height:14px;border:2.5px solid var(--ink);border-radius:var(--wob);overflow:hidden}#xp b{display:block;height:100%;width:0;background:url(art/crayon.png)}
+#map{grid-column:1/-1;position:relative;height:34px;margin:0 6px}
+#map::before{content:"";position:absolute;left:0;right:30px;top:12px;height:14px;background:url(art/road1.png) 0 50%/auto 26px}
+#map img{position:absolute;right:-4px;top:0;height:32px;width:34px;object-fit:cover;object-position:0 0}
+#map i{position:absolute;top:1px;left:0;width:43px;height:29px;margin-left:-14px;background:url(art/mouse.png) 0 0/300% 100%}
+#hop{position:fixed;right:calc(env(safe-area-inset-right) + 20px);bottom:calc(env(safe-area-inset-bottom) + 26px);width:92px;height:88px;font-size:28px;color:#fff8e8;background:url(art/crayon.png) var(--ink);border-radius:54% 46% 51% 49%/48% 54% 46% 52%;box-shadow:0 0 0 4px var(--sheet);text-shadow:0 0 5px var(--deep),0 0 5px var(--deep);touch-action:none}
+#hop.wait{opacity:.45}#hop:active{transform:scale(.94)}
+#hint{position:fixed;left:16px;right:16px;bottom:24%;text-align:center;font-size:25px;pointer-events:none;transition:opacity .4s}#hint span{background:var(--sheet);padding:5px 16px;border-radius:var(--wob);-webkit-box-decoration-break:clone;box-decoration-break:clone}
+</style>
+<div id="hud" hidden><div id="hearts" role="img"></div>
+<div id="stat"><span id="lv"></span><div id="xp"><b></b></div><button id="snd" aria-label="Sound"><svg viewBox="0 0 30 30"><path d="M4 12v7h5l7 6V5l-7 7z"/><path id="wav" d="M20 10q4 5 0 10M24 7q6 8 0 16"/></svg></button></div>
+<div id="map"><i></i><img src="art/cheese.png" alt=""></div></div>
+<button id="hop" hidden>Hop</button>
+<div id="hint" aria-live="polite"><span hidden></span></div>
+
+<style>
+#veil{position:fixed;inset:0;display:flex;align-items:flex-end;justify-content:center;padding:16px 14px calc(env(safe-area-inset-bottom) + 18px)}
+#veil.mid{align-items:center;background:#ded1bb99}
+#card{width:100%;max-width:460px;background:var(--sheet) url(art/paper.png);background-blend-mode:soft-light;border:4px solid var(--ink);border-radius:var(--wob);padding:18px 20px 16px;max-height:88vh;overflow:auto}
+#card h2{margin:0 0 6px;font-size:33px;line-height:1.05;color:var(--ink)}#card p{margin:0 0 14px;font-size:23px}
+#card .foot{display:flex;flex-direction:column;align-items:center;gap:4px}#card.talk{min-height:148px;display:flex;flex-direction:column;justify-content:space-between}
+#card.talk .foot{align-items:flex-end}
+.pick{display:block;width:100%;text-align:left;border:3px solid var(--ink);border-radius:var(--wob);padding:9px 16px;margin-bottom:10px;min-height:64px;font-size:19px}.pick b{display:block;font-size:25px;color:var(--ink)}
+</style>
+<div id="veil" hidden><div id="card" role="dialog" aria-live="polite"></div></div>
+<script src="game.js"></script>
+<script>if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));</script>
+</body></html>
